@@ -70,7 +70,7 @@ class BrowserSession {
         this.check(pad)
         this.base={...pad.base,bytes:pad.base.bytes.slice(),colors:pad.base.colors.slice()}
       })
-      return '8 KiB verified in '+this.dir.name+'. Keep both files together.'
+      return '8 KiB verified. Keep both files together in your backup folder.'
     }catch(e){
       this.dir=null;this.base=null;pad.base=null
       if(e.name==='AbortError')return 'Backup canceled. Writing stays locked.'

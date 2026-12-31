@@ -6,9 +6,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ColorMatch for Switch 2 by GameTraderZero</title>
   <link rel="stylesheet" href="font.css?v=ade148bbea3d00d8">
-  <link rel="stylesheet" href="style.css?v=fd2251112b20beba">
+  <link rel="stylesheet" href="style.css?v=0914efc3894db27a">
   <link rel="icon" href="favicon.svg?v=e963f039f5cdc9ca">
-  <link rel="manifest" href="app.webmanifest?v=d6295ce6ee4b0f8d">
+  <link rel="manifest" href="app.webmanifest?v=c3d362a63f8640ed">
   <meta name="referrer" content="no-referrer">
 </head>
 <body>
@@ -47,17 +47,20 @@
             <p class="byline">by <strong data-site="shop">GameTraderZero</strong></p>
           </div>
         </div>
-        <p class="intro">After a shell swap, the Switch 2 still shows the old colors. We built ColorMatch at our workbench so you can match the controller on screen to the one in your hands.</p>
+        <p class="intro">At GTZ, we can swap a shell faster than we can agree on which purple is <em>Atomic Purple</em>. Once we nail it, we want to see it on the Switch 2, gold buttons and all. So we built ColorMatch by GameTraderZero, a color editor for Joy-Con 2 and the Switch 2 Pro Controller. We love seeing others create custom controllers too, which is why we’ve decided to publish this simple tool to help with that. You can back up your current colors and match the controller on screen to the one in your hands. Go wild!</p>
         <section class="credits" aria-labelledby="creditTitle">
           <h2 id="creditTitle">Acknowledgments</h2>
+          <p>As gamers who care deeply about the hardware in our hands, we want to see more people empowered to make their gear truly their own. That only happens when the community works together and learns from each other, which is why we have so much respect for the work of CTCaer and Common-Leap.</p>
           <h3><span data-site="toolkit">CTCaer</span> <span>Joy-Con Toolkit</span></h3>
-          <p>The Pro Controller illustration combines control artwork from CTCaer’s Joy-Con Toolkit with a new Switch 2 shell, C button and selectable color regions.</p>
+          <p>Thank you, CTCaer, for helping pave the way for modders like us with your work on the original Joy-Con. For our Pro Controller preview, we adapted the stick and D-pad outlines, the ABXY buttons and lettering, and the plus, minus, Capture, and Home buttons from Joy-Con Toolkit.</p>
           <h3><span data-site="ounce">Common-Leap</span> <span>Ounce Controller Kit</span></h3>
-          <p>Common-Leap’s work helped us understand how controllers store colors and preserve the originals. ColorMatch uses its own implementation of the controller protocol.</p>
+          <p>Common-Leap’s research helped us understand how controllers store color data and how to safely preserve the originals. We wrote our own implementation of the controller protocol.</p>
         </section>
         <section class="creditAI">
           <h2>AI disclosure</h2>
-          <p>GameTraderZero directed the design and tested real controllers. OpenAI Codex helped write the software, refine the illustrations and run automated tests. ColorMatch runs without AI.</p>
+          <p>While I can write code, my attention is better spent at the workbench. I use OpenAI Codex to speed up development and automate some of the testing. That leaves me more time for hands-on testing, quality control, and the reason I have a workbench in the first place — building controllers.</p>
+          <p class="author">Gal Silver</p>
+          <p>The tool itself runs without AI.</p>
         </section>
         <details id="notices">
           <summary>Artwork and font licenses</summary>
@@ -178,7 +181,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 </pre>
         </details>
-        <p class="independent">ColorMatch is an independent project by GameTraderZero. Nintendo does not sponsor or endorse it.</p>
+        <p class="independent">ColorMatch by GameTraderZero is an independent project. Nintendo does not sponsor or endorse it.</p>
       </div>
     </article>
   </section>
@@ -189,13 +192,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="wordmark">Color<span>Match</span> <span class="system">for Switch 2</span><small>by GameTraderZero</small></div>
       <span class="betaFlag">Experimental beta</span>
     </div>
-    <h2 id="betaTitle">Before you connect</h2>
-    <p id="betaInfo">Preview colors freely. To change a controller, save a verified 8 KiB backup in a private folder, then review and confirm the write. Keep this tab open and the controller nearby until verification finishes.</p>
-    <p id="betaRisk">Browser writes are experimental. An interrupted write could damage controller data. The backup covers colors and nearby settings only. <strong>Use at your own risk.</strong></p>
-    <form method="dialog"><button class="primary wide" autofocus>I understand</button></form>
+    <h2 id="betaTitle" tabindex="-1" autofocus>Before you connect</h2>
+    <p id="betaInfo">Play around with colors as much as you want—nothing gets touched until you say so. When you’re ready to flash a controller, grab a verified 8 KiB backup first and tuck it somewhere safe, then double-check your changes before confirming. Leave this tab up and keep the controller close until verification finishes.</p>
+    <p id="betaRisk">Quick heads-up: browser writes are still in beta, so if a write drops mid-way it can mess up controller data. That backup only covers colors and nearby settings, not everything—so <strong>proceed at your own risk.</strong></p>
+    <form method="dialog"><button class="primary wide">I understand</button></form>
   </dialog>
   <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
-  <script src="controller.js?v=0cfbac450386e42a"></script><script src="demo.js?v=0057a5dcd752177f"></script><script src="session.js?v=bbe2e537029d9c3c"></script><script src="reader.js?v=45d85de0f0fc47b5"></script>
-  <script src="art.js?v=6711fd2d1c6fd95a"></script><script src="front.js?v=e58bf27371631fdd"></script><script src="app.js?v=6817f821a423f7ab"></script>
+  <script src="controller.js?v=0cfbac450386e42a"></script><script src="demo.js?v=0057a5dcd752177f"></script><script src="session.js?v=6a918200de0cf30c"></script><script src="reader.js?v=45d85de0f0fc47b5"></script>
+  <script src="art.js?v=6711fd2d1c6fd95a"></script><script src="front.js?v=e58bf27371631fdd"></script><script src="app.js?v=d3eb41b51b3cf8c9"></script>
 </body>
 </html>

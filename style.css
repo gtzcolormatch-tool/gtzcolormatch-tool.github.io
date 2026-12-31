@@ -227,8 +227,7 @@ dialog h2{overflow-wrap:anywhere}
 .brand span{user-select:text;-webkit-user-select:text}
 @media(max-width:500px){.brand{gap:7px}.brand img{width:34px;height:34px}}
 @media(max-width:375px),(min-width:881px) and (max-width:975px){
-  .brand .system{display:block;font-size:.75rem;margin-top:3px}
-  .brand small{display:none}
+  .brand .system{display:none}
 }
 
 
@@ -304,6 +303,9 @@ dialog:has(.modeWarning) .change strong{text-align:right;font:600 .86rem ui-mono
 .aboutCopy a{color:inherit;text-decoration:underline;text-decoration-color:#98a0b0;text-underline-offset:3px}
 .aboutCopy a:hover{color:var(--blue);text-decoration-color:currentColor}
 .credits,.creditAI{border-top:1px solid var(--line);padding:18px 0 20px}
+.creditAI p+p{margin-top:10px}
+.creditAI .author{color:var(--ink);font-weight:650}
+.creditAI .author+p{font-size:.84rem;color:var(--quiet)}
 #notices{border-block:1px solid var(--line);margin:0}
 #notices summary{cursor:pointer;margin:0;padding:10px 0;color:var(--ink);font-weight:570}
 @media(min-width:881px) and (max-height:825px){.aboutCopy{padding:21px 4vw}.credits,.creditAI{padding:14px 0}.aboutCopy .intro{margin:12px 0 16px}.aboutCopy h3{margin-top:10px}}
@@ -321,9 +323,15 @@ dialog:has(.modeWarning) .change strong{text-align:right;font:600 .86rem ui-mono
 .betaBrand{display:flex;gap:9px;align-items:center;font-size:1.07rem}
 .betaFlag{margin-left:auto;color:#844707;background:#fff0d7;font-size:.77rem;padding:4px 8px;border-radius:6px;font-weight:570;line-height:1.25;text-align:center}
 #beta h2{font-size:1.48rem;margin:24px 0 12px;letter-spacing:-.04em}
+#betaTitle:focus{outline:none}
 #beta p{font-size:.96rem;line-height:1.52;color:#455063}
 #beta p strong{color:var(--ink);font-weight:660}
 #beta form{margin-top:24px}
 @media(max-width:410px){.betaBrand{font-size:.97rem}.betaFlag{font-size:.7rem;padding:4px 5px;max-width:86px}.betaBrand img{width:32px;height:32px}}
 @media(max-width:365px){.betaBrand{flex-wrap:wrap}.betaFlag{max-width:none;margin-left:41px}}
+@media(max-height:660px){
+  #beta h2{margin:14px 0 8px}
+  #beta p{margin:8px 0 12px}
+  #beta form{margin-top:14px}
+}
 

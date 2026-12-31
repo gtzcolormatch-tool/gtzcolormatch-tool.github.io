@@ -28,14 +28,15 @@ const icons={
 const ico=name=>'<svg class="symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>'
 const btn=(action,text,icon='',cl='',off=false,title='')=>'<button type="button" data-action="'+action+'" class="'+cl+'" '+(off?'disabled ':'')+(title?'title="'+esc(title)+'" aria-label="'+esc(title)+'"':'')+'>'+(icon?ico(icon):'')+text+'</button>'
 const webReader=Platform.reader,liveHost=webReader||Platform.native
-const tabs={color:webReader?'Joy-Con 2':'Main',pro:'Pro Controller',...(!webReader?{bank:'Color bank'}:{}),backup:'Backups',info:'Device',about:'About'}
+const bank=Platform.native?new Library.Bank(Platform.local):null
+const tabs={color:bank?'Main':'Joy-Con 2',pro:'Pro Controller',...(bank?{bank:'Color bank'}:{}),backup:'Backups',info:'Device',about:'About'}
 const name=s=>s==='P'?'Pro Controller':s==='L'?'Left':'Right'
 const deviceName=s=>s==='P'?'Switch 2 Pro Controller':name(s).toLowerCase()+' Joy-Con 2'
 const editorTab=s=>s==='P'?'pro':'color'
 const parts=(n,s=side)=>s==='P'?Joy.proParts(n===9?4:n===4?1:0):n===5?['Shell','Buttons','Stick ring','Stick','Rail']:['Shell','Buttons','Ring & rail','Stick']
 const chips=a=>'<span class="chips">'+a.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>'
 const fmt=s=>new Date(s).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})
-const bank=webReader?null:new Library.Bank(Platform.local), simulated=new Platform.DemoHost()
+const simulated=new Platform.DemoHost()
 let physical=true,folders=null,changingFolders=false,readOnly=false
 let lastJoy='L',demo=!liveHost,models={},side='L',tab='color',compare=false,filter='Saved',search='',writeLock=false,noticeTimer
 const webLive=()=>!!webReader&&!demo
@@ -83,7 +84,6 @@ function modal(title,html,accept,callback,focus){
 }
 async function safe(fn){try{await fn()}catch(e){notify(e.message||String(e),true)}}
 function reset(){
-  side=lastJoy='L'
   for(const s of ['L','R','P']){
     const m={side:s,advanced:false,colors:Joy.stock(s),source:'empty',undo:[],part:2,busy:'',status:'',problem:'',history:[],files:[],partial:null,progress:null}
     m.pad=new Joy.Pad(s,demo?simulated:liveHost,msg=>{
@@ -93,7 +93,7 @@ function reset(){
     })
     models[s]=m
   }
-  compare=false;tab='color';render()
+  compare=false;tab=editorTab(side);render()
 }
 function focusSide(s){
   if(s!==side){
@@ -198,7 +198,7 @@ function controllerPanel(m){
   const scanning=m.busy==='Scanning', busy=!!m.busy || changingFolders
   const link=scanning?btn('abort'+s,'Cancel','','',false,'Cancel '+label.toLowerCase()+' scan'):
     live?btn('disconnect'+s,'Disconnect','','',busy,'Disconnect '+label.toLowerCase()):
-      btn('connect'+s,'Connect','bluetooth','primary',busy||anyScanning(),'Connect '+label.toLowerCase())
+      btn('connect'+s,demo?'Simulate':'Connect',demo?'':'bluetooth','primary',busy||anyScanning(),(demo?'Simulate ':'Connect ')+label.toLowerCase())
   const saved=live&&p.base&&!p.block
   const caption=saved?'8 KiB verified':m.busy==='Backing up'?'Backing up…':'Quick backup · 8 KiB'
   const quick=btn('quick'+s,caption,saved?'check':'backup',saved?'verified':'',busy||!live||!!p.block||!!saved,
@@ -209,10 +209,14 @@ function controllerPanel(m){
     '<span><i class="dot '+(live?'on':'')+'"></i>'+state+'</span></button>'+
     '<div class="serial"><span>Serial</span><code>'+(live?esc(p.id.serial):'—')+'</code></div>'+link+quick+(live&&m.history.length?'<span class="previousWork">Previously written</span>':'')+'</section>'
 }
+function canSwitchMode(){
+  return !!liveHost&&$('aboutPage').hidden&&!changingFolders&&!writeLock&&
+    allControllers().every(m=>!m.busy&&(demo||!m.pad.connected))
+}
 function updateMode(){
-  $('demo').textContent=demo?(liveHost?'Exit demo':'Demo mode'):'Try demo'
+  $('demo').textContent=demo?(liveHost?'Exit demo':'Demo only'):'Try demo'
   $('demo').className=demo?'testing':''
-  $('demo').disabled=!$('aboutPage').hidden||!liveHost||changingFolders||allControllers().some(v=>!!v.busy||v.pad.connected)
+  $('demo').disabled=!canSwitchMode()
   document.body.classList.toggle('demo',demo)
 }
 function navigation(){
@@ -258,6 +262,8 @@ function foot(){
   }else if(webLive()&&!live){
     note=note||(webReader.available?'Choose Connect, hold SYNC and select your controller in the browser.':
         'Bluetooth needs desktop Chrome or Edge on HTTPS or localhost. You can still preview colors.')
+  }else if(!liveHost&&!live){
+    note=note||'This file only simulates controllers. Open the web tool in desktop Chrome or Edge to use Bluetooth.'
   }else if(!live){
     note=note||(demo?'Demo mode uses simulated controllers.':'Connect to back up and write colors.')
   }else if(!p.id.colors.length){
@@ -283,7 +289,7 @@ function proPanel(){
   const state=scan?m.scanState||'Scanning…':id?(demo?'Demo':m.busy||'Connected'):'Disconnected'
   const busy=!!m.busy||changingFolders
   const button=scan?btn('abortP','Cancel scan'):id?btn('disconnectP','Disconnect','','',busy):
-    btn('connectP','Connect','bluetooth','primary',busy||anyScanning()||writeLock)
+    btn('connectP',demo?'Simulate':'Connect',demo?'':'bluetooth','primary',busy||anyScanning()||writeLock)
   const verified=id&&p.base&&!p.block
   const quick=btn('quickP',verified?'8 KiB verified':m.busy==='Backing up'?'Backing up…':'Quick backup · 8 KiB',verified?'check':'backup',verified?'verified':'',busy||!id||!!p.block||!!verified)
   const layout=id?'On device · '+(id.colors.length?id.colors.length+' colors':'Unknown layout'):''
@@ -339,7 +345,7 @@ function editor(m){
   return '<div class="line modeLine">'+modeChooser(m)+'<div class="buttons">'+btn('undo','','undo','icon',busy||!m.undo.length,'Undo edit')+btn('stock','Stock','','quiet',busy)+btn('restore','Original','reset','quiet',busy||!p.base||!p.base.colors.length,'Load first verified colors and mode')+'</div></div>'+
     '<div class="fields">'+indices.map(i=>'<div class="field '+(i===m.part?'selected':'')+'" data-idx="'+i+'"><button class="part" data-action="part'+i+'" aria-pressed="'+(i===m.part)+'">'+partLabel(m,i)+'</button>'+
     '<input type="text" aria-label="'+fieldName(m,i)+' hex" spellcheck="false" class="hex" value="'+values[i]+'" maxlength="7" '+(busy?'disabled':'')+'><label class="sample" style="background:'+values[i]+'"><input type="color" aria-label="Pick '+fieldName(m,i)+' color" value="'+values[i]+'" '+(busy?'disabled':'')+'></label></div>').join('')+'</div>'+
-    (webReader?'':savedColors(m,busy))
+    (bank?savedColors(m,busy):'')
 }
 function savedColors(m,busy){
   const swatches=Array.from(new Set(bank.items.flatMap(i=>i.swatch?[i.swatch]:i.pro||i.colors||i[m.side]||[...i.L,...i.R]))).slice(0,16)
@@ -409,7 +415,7 @@ function backups(m){
     (live&&b&&!p.block?'<p>Verified 8 KiB · '+fmt(b.saved)+'</p><div class="line">'+chips(b.colors)+btn('restore','Load original','reset','',busy||!b.colors.length)+'</div>'+
       '<p>Keep the two backup files together. Original previews the first colors saved in this folder. Restoring them requires a separate write.</p><details><summary>SHA-256</summary><code>'+esc(b.sha256)+'</code></details>':
       '<p>'+(live?'Choose Quick backup above':'Connect a controller, choose Quick backup')+' and select a private subfolder inside Documents. Allow access when prompted. We compare two reads and check the saved files before enabling color writes.</p>'+
-      '<p>Choose the same folder next time to verify your first backup again. New backups go in <strong>ColorMatch Backups</strong>. Older backups stay in their original folder.</p>')+
+      '<p>Choose the same folder next time to verify your first backup again. Keep both files together in their original backup folder.</p>')+
     '<p>Stock previews the standard colors for your model. Full archives are available in the desktop app.</p>'
   return '<h2>Quick backup · '+name(side)+'</h2>'+
     '<p>'+(b?'Verified 8 KiB · '+fmt(b.saved):'Two matching 8 KiB reads unlock color writes. The original stays unchanged.')+'</p>'+
@@ -652,7 +658,8 @@ $('panel').addEventListener('focusout',e=>{
   t.value=visibleColors(current())[+row.dataset.idx];t.removeAttribute('aria-invalid');t.edited=false
 })
 $('panel').addEventListener('change',e=>{if(e.target.type==='color')e.target.edited=false})
-if(!webReader)$('import').onchange=()=>safe(async()=>{
+if(!bank)$('import')?.remove()
+if(bank)$('import').onchange=()=>safe(async()=>{
   const file=$('import').files[0];$('import').value=''
   if(!file)return
   if(file.size>Library.maxFileSize)throw new Error('Choose a file up to 4 MB.')
@@ -693,10 +700,13 @@ $('help').innerHTML=ico('help')
 $('help').onclick=()=>modal('ColorMatch for Switch 2 by GameTraderZero 0.1.14',
   '<p>On the Pro Controller, Simple pairs both rings with Front and links the two triggers when you edit. Analogs adjusts both stick caps. Pro lets you set each trigger and ring separately. Switching views keeps all your colors.</p>'+
   '<p>The editor uses nine stored colors when needed. Device lets you preview a four- or nine-color format. Joy-Con 2 uses five colors to separate the ring and rail. Format changes are experimental and require confirmation.</p><p>On Main, click Connect under Left or Right, then hold SYNC until the lights flash. Allow Bluetooth when asked.</p><p>Click Quick backup on that side to verify 8 KiB. Change folders in Backups. To apply an edit, confirm Write colors. Reconnect to the console to see the result.</p><p>Original loads your first saved colors. Stock loads the standard palette. Both require a separate write to take effect.</p><p>The full archive is optional and contains private pairing data. Keep it private. This test build cannot restore full flash images.</p><p>Hardware view shows molded buttons and accents. Click Hardware to switch to stored RGB values.</p><p>Unified palettes preview on both Joy-Cons. Pro palettes are saved separately. Write colors applies only to the selected controller.</p><p>Color bank → Back up bank saves a portable JSON file. Choose any folder, including a synced one. Import adds missing colors and favorites without replacing your current bank.</p><p>In demo mode the devices and their backups are simulated. Your color bank stays local.</p>','Close')
-if(webReader)$('help').onclick=()=>modal('ColorMatch web preview',
-  '<p>Use desktop Chrome or Edge. Click Connect, hold SYNC until the lights cycle, then select the controller in the browser picker. Keep this tab visible while connected.</p><p>Choose Quick backup and select a private subfolder such as ColorMatch Backups inside Documents. Keep both files in their original folder. Select the same folder when you reconnect. Browser backups are separate from desktop backups.</p><p>Stock previews the standard colors. Original previews the first colors saved in that folder. Simple links the front to both stick rings and adjusts both triggers together when you edit. Pro lets you change each trigger and ring separately. Switching views keeps your edits. The review shows any change in the stored color format. On Joy-Con, choose 5 colors to separate ring and rail.</p><p>Write colors opens a review. Confirm only after checking the serial and changes. Keep this tab open until verification finishes. Try demo uses simulated hardware and temporary backups.</p>','Close')
+if(webReader)$('help').onclick=()=>modal('ColorMatch by GameTraderZero',
+  '<p>Use desktop Chrome or Edge. Click Connect, hold SYNC until the lights cycle, then select the controller in the browser picker. Keep this tab visible while connected.</p><p>Choose Quick backup and select a private subfolder inside Documents. Keep both files in their original folder. Select the same folder when you reconnect. Browser backups are separate from desktop backups.</p><p>Stock previews the standard colors. Original previews the first colors saved in that folder. Simple links the front to both stick rings and adjusts both triggers together when you edit. Pro lets you change each trigger and ring separately. Switching views keeps your edits. The review shows any change in the stored color format. On Joy-Con, choose 5 colors to separate ring and rail.</p><p>Write colors opens a review. Confirm only after checking the serial and changes. Keep this tab open until verification finishes. Try demo uses simulated hardware and temporary backups.</p>','Close')
+if(!liveHost)$('help').onclick=()=>modal('Demo only',
+  '<p>This file simulates controllers, backups, and color writes. It cannot connect to a physical controller.</p><p>For Bluetooth, open the web tool in desktop Chrome or Edge, then choose Connect for your controller.</p>','Close')
 $('demo').onclick=()=>{
-  if(allControllers().some(m=>m.busy||m.pad.connected))return
+  if(!canSwitchMode())return
+  if(demo)for(const {pad} of allControllers())pad.closed()
   demo=!demo;reset()
 }
 document.addEventListener('keydown',e=>{
