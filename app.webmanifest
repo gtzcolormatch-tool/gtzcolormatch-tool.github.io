@@ -1,0 +1,16 @@
+{
+  "name": "ColorMatch for Switch 2 by GameTraderZero",
+  "short_name": "ColorMatch",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "favicon.svg?v=e963f039f5cdc9ca",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    }
+  ]
+}

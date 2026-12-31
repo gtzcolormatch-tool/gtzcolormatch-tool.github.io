@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ColorMatch for Switch 2 by GameTraderZero</title>
+  <link rel="stylesheet" href="font.css?v=ade148bbea3d00d8">
+  <link rel="stylesheet" href="style.css?v=fd2251112b20beba">
+  <link rel="icon" href="favicon.svg?v=e963f039f5cdc9ca">
+  <link rel="manifest" href="app.webmanifest?v=d6295ce6ee4b0f8d">
+  <meta name="referrer" content="no-referrer">
+</head>
+<body>
+  <header>
+    <a class="brand" href="#main" data-action="navcolor" aria-label="ColorMatch for Switch 2 by GameTraderZero home">
+      <img src="favicon.svg?v=e963f039f5cdc9ca" alt="" width="40" height="40">
+      <span class="wordmark">Color<span>Match</span> <span class="system">for Switch 2</span><small>by GameTraderZero</small></span>
+    </a>
+    <nav id="nav" aria-label="Tools"></nav>
+    <div class="mode"><button id="demo"></button><button id="help" class="icon" aria-label="Help and connection instructions"></button></div>
+  </header>
+  <main id="workspace" class="ts-proof">
+    <section class="work" aria-label="Controller preview">
+      <div class="stagehead"><div id="sides" class="segment"></div><div class="buttons"><button id="material" aria-pressed="true" title="Toggle hardware appearance and stored RGB colors">Hardware</button><button class="icon" id="contrast" title="Switch preview background" aria-label="Switch preview background"></button></div></div>
+      <div id="preview"></div>
+      <div class="stagefoot">
+        <span id="hint">Select a part to edit its color</span>
+        <div class="compare"><button id="originalView" aria-pressed="false">On device</button><button id="draftView" aria-pressed="true">Preview</button></div>
+      </div>
+    </section>
+    <section class="tools" aria-label="Inspector">
+      <div id="summary"></div>
+      <section id="panel"></section>
+      <div id="footer"></div>
+    </section>
+  </main>
+  <section id="aboutPage" role="main" hidden aria-labelledby="aboutTitle">
+    <div id="aboutArt" aria-hidden="true"></div>
+    <article class="aboutCopy">
+      <div class="aboutInner">
+        <div class="aboutEyebrow"><span>About</span><span>Web beta 0.1.14</span></div>
+        <div class="aboutBrand">
+          <img src="favicon.svg?v=e963f039f5cdc9ca" alt="" width="56" height="56">
+          <div>
+            <h1 id="aboutTitle" tabindex="-1" class="wordmark">Color<span>Match</span> <span class="system">for Switch 2</span></h1>
+            <p class="byline">by <strong data-site="shop">GameTraderZero</strong></p>
+          </div>
+        </div>
+        <p class="intro">After a shell swap, the Switch 2 still shows the old colors. We built ColorMatch at our workbench so you can match the controller on screen to the one in your hands.</p>
+        <section class="credits" aria-labelledby="creditTitle">
+          <h2 id="creditTitle">Acknowledgments</h2>
+          <h3><span data-site="toolkit">CTCaer</span> <span>Joy-Con Toolkit</span></h3>
+          <p>The Pro Controller illustration combines control artwork from CTCaer’s Joy-Con Toolkit with a new Switch 2 shell, C button and selectable color regions.</p>
+          <h3><span data-site="ounce">Common-Leap</span> <span>Ounce Controller Kit</span></h3>
+          <p>Common-Leap’s work helped us understand how controllers store colors and preserve the originals. ColorMatch uses its own implementation of the controller protocol.</p>
+        </section>
+        <section class="creditAI">
+          <h2>AI disclosure</h2>
+          <p>GameTraderZero directed the design and tested real controllers. OpenAI Codex helped write the software, refine the illustrations and run automated tests. ColorMatch runs without AI.</p>
+        </section>
+        <details id="notices">
+          <summary>Artwork and font licenses</summary>
+          <h3>Joy-Con Toolkit artwork</h3><pre>MIT License
+
+Copyright (c) 2017 CTCaer
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</pre>
+          <h3>Instrument Sans</h3><pre>Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans) InstrumentSans-Italic[wdth,wght].ttf: Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</pre>
+        </details>
+        <p class="independent">ColorMatch is an independent project by GameTraderZero. Nintendo does not sponsor or endorse it.</p>
+      </div>
+    </article>
+  </section>
+  <div id="notice" role="status" aria-live="polite" hidden></div>
+  <dialog id="beta" aria-labelledby="betaTitle" aria-describedby="betaInfo betaRisk">
+    <div class="betaBrand">
+      <img src="favicon.svg?v=e963f039f5cdc9ca" width="38" height="38" alt="">
+      <div class="wordmark">Color<span>Match</span> <span class="system">for Switch 2</span><small>by GameTraderZero</small></div>
+      <span class="betaFlag">Experimental beta</span>
+    </div>
+    <h2 id="betaTitle">Before you connect</h2>
+    <p id="betaInfo">Preview colors freely. To change a controller, save a verified 8 KiB backup in a private folder, then review and confirm the write. Keep this tab open and the controller nearby until verification finishes.</p>
+    <p id="betaRisk">Browser writes are experimental. An interrupted write could damage controller data. The backup covers colors and nearby settings only. <strong>Use at your own risk.</strong></p>
+    <form method="dialog"><button class="primary wide" autofocus>I understand</button></form>
+  </dialog>
+  <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+  <script src="controller.js?v=0cfbac450386e42a"></script><script src="demo.js?v=0057a5dcd752177f"></script><script src="session.js?v=bbe2e537029d9c3c"></script><script src="reader.js?v=45d85de0f0fc47b5"></script>
+  <script src="art.js?v=6711fd2d1c6fd95a"></script><script src="front.js?v=e58bf27371631fdd"></script><script src="app.js?v=6817f821a423f7ab"></script>
+</body>
+</html>

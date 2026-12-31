@@ -1,0 +1,141 @@
+// Browser transport. Each connection owns its backup and color-write gate.
+(() => {
+'use strict'
+if(Platform.native)return
+const service='ab7de9be-89fe-49ad-828f-118f09df7fd0'
+const command='649d4ac9-8eb7-4e6c-af44-1ea54fe5f005'
+const response='c765a961-d9d8-4d36-a20a-5315b111836a'
+const products={L:0x67,R:0x66,P:0x69}
+const links=new Map()
+let opening=null
+const available=!!(window.isSecureContext&&navigator.bluetooth?.requestDevice)
+function disconnect(link,lost=false){
+  if(!link||link.closed)return
+  link.closed=true
+  link.guard.close()
+  links.delete(link.id)
+  link.device?.removeEventListener('gattserverdisconnected',link.onLost)
+  link.input?.removeEventListener('characteristicvaluechanged',link.onInput)
+  if(link.device?.gatt.connected)link.device.gatt.disconnect()
+  if(lost)link.listen?.({session:link.id,type:'lost',message:'Bluetooth disconnected. Reconnect to read the controller again.'})
+}
+async function connect(side){
+  if(!available)throw new Error('Use desktop Chrome or Edge on HTTPS or localhost for Bluetooth.')
+  if(!Object.hasOwn(products,side)||opening||Array.from(links.values()).some(x=>x.side===side))
+    throw new Error('Select one disconnected controller at a time.')
+  // The browser strips the company ID. Match vendor, product and the six
+  // zero pairing bytes in the remaining advertisement, as on Windows.
+  const dataPrefix=new Uint8Array(16),mask=new Uint8Array(16)
+  dataPrefix.set([126,5,products[side],32],3)
+  mask.fill(255,3,7)
+  mask.fill(255,10)
+  const link={side,id:crypto.randomUUID(),sent:Promise.resolve()}
+  link.guard=new ColorMatchSession(link.id,side)
+  opening=link
+  const check=()=>{
+    if(link.closed){
+      if(link.device?.gatt.connected)link.device.gatt.disconnect()
+      throw new Error('Connection canceled.')
+    }
+  }
+  try{
+    const device=await navigator.bluetooth.requestDevice({
+      filters:[{manufacturerData:[{companyIdentifier:0x0553,dataPrefix,mask}]}],
+      optionalServices:[service]
+    })
+    if(link.closed)throw new Error('Connection canceled.')
+    if(Array.from(links.values()).some(x=>x.device.id===device.id))throw new Error('That controller is already connected.')
+    link.device=device
+    link.onLost=()=>disconnect(link,true)
+    device.addEventListener('gattserverdisconnected',link.onLost)
+    const server=await device.gatt.connect()
+    check()
+    const channel=await server.getPrimaryService(service)
+    check()
+    link.output=await channel.getCharacteristic(command)
+    check()
+    link.input=await channel.getCharacteristic(response)
+    check()
+    if(!link.output.properties.writeWithoutResponse||!link.input.properties.notify)
+      throw new Error('Missing the controller command or notification channel.')
+    link.onInput=e=>{
+      const view=e.target.value
+      const data=Array.from(new Uint8Array(view.buffer,view.byteOffset,view.byteLength))
+      link.guard.receive(data)
+      if(!link.closed)link.listen?.({session:link.id,type:'packet',data})
+    }
+    link.input.addEventListener('characteristicvaluechanged',link.onInput)
+    await link.input.startNotifications()
+    check()
+    links.set(link.id,link)
+    return link.id
+  }catch(e){
+    disconnect(link)
+    if(e.name==='NotFoundError')throw new Error(link.device?'Controller service unavailable. Close other controller apps and retry.':'No controller selected. Hold SYNC while the browser picker is open.')
+    if(e.name==='SecurityError'||e.name==='NotAllowedError')throw new Error('Check Bluetooth permission for this site and your browser.')
+    throw e
+  }finally{if(opening===link)opening=null}
+}
+function session(pad){
+  const link=links.get(pad.session)
+  if(!link||link.closed)throw new Error('Reconnect the controller.')
+  return link.guard
+}
+Platform.reader={
+  doubleHeader:true,sessionFiles:true,available,
+  backup:(pad,progress)=>session(pad).backup(pad,progress),
+  write:(pad,colors,progress,type,event)=>session(pad).write(pad,colors,progress,type,event),
+  listen(id,fn){const link=links.get(id);if(link)link.listen=fn},
+  async call(op,args={}){
+    const link=links.get(args.session)
+    if(op==='connect')return connect(args.side)
+    if(op==='abort')return disconnect(opening)
+    if(op==='disconnect')return disconnect(link)
+    if(op==='read')return link?link.guard.read(args.key):null
+    if(op==='busy'&&!args.value&&!link)return
+    if(!link||link.closed)throw new Error('Reconnect to the controller.')
+    if(op==='save')return link.guard.save(args.key,args.value)
+    if(op==='busy')return link.guard.setBusy(args.value)
+    if(op!=='send'||!Array.isArray(args.data))throw new Error('Unsupported browser command.')
+    const packet=args.data.slice()
+    const pending=link.sent.then(async()=>{
+      await link.guard.authorize(packet)
+      if(link.closed)throw new Error('Disconnected.')
+      return link.output.writeValueWithoutResponse(Uint8Array.from(packet))
+    })
+    link.sent=pending.catch(()=>{})
+    return pending
+  }
+}
+window.addEventListener('beforeunload',event=>{
+  if([...links.values()].some(link=>link.guard.operation==='write')){
+    event.preventDefault()
+    event.returnValue=true
+  }
+})
+window.addEventListener('pagehide',()=>{
+  disconnect(opening)
+  for(const link of links.values())disconnect(link,true)
+})
+})()
+
+// The public tool has no connection to the store beyond these outbound links.
+document.addEventListener('DOMContentLoaded',()=>{
+  const urls={
+    shop:'https://gametraderzero.com/',
+    toolkit:'https://github.com/CTCaer/jc_toolkit',
+    ounce:'https://github.com/Common-Leap/ounce-controller-kit'
+  }
+  for(const el of document.querySelectorAll('#aboutPage [data-site]')){
+    const a=document.createElement('a')
+    a.textContent=el.textContent
+    a.href=urls[el.dataset.site]
+    a.target='_blank'
+    a.rel='noopener noreferrer'
+    el.replaceChildren(a)
+  }
+  const notice=document.getElementById('beta')
+  notice.addEventListener('cancel',event=>event.preventDefault())
+  notice.addEventListener('close',()=>document.querySelector('[data-action="connectL"]')?.focus({preventScroll:true}))
+  notice.showModal()
+})
