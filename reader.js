@@ -8,7 +8,14 @@ const response='c765a961-d9d8-4d36-a20a-5315b111836a'
 const products={L:0x67,R:0x66,P:0x69}
 const links=new Map()
 let opening=null
-const available=!!(window.isSecureContext&&navigator.bluetooth?.requestDevice)
+// Browser identity affects the recommendation only. Use the actual APIs to
+// decide what to enable, without prompting for Bluetooth or folder permissions.
+const available=!!window.isSecureContext&&typeof navigator.bluetooth?.requestDevice==='function'&&
+  typeof window.crypto?.randomUUID==='function'&&document.featurePolicy?.allowsFeature?.('bluetooth')!==false
+const canBackup=available&&ColorMatchSession.supportsBackup
+const limitation=!window.isSecureContext?'Open the HTTPS site in desktop Chrome to use Bluetooth.':
+  !available?'Use desktop Chrome to connect a controller, or choose Try demo here.':
+  !canBackup?'Read only. Open this page in desktop Chrome to back up and write colors.':''
 function disconnect(link,lost=false){
   if(!link||link.closed)return
   link.closed=true
@@ -82,7 +89,7 @@ function session(pad){
   return link.guard
 }
 Platform.reader={
-  doubleHeader:true,sessionFiles:true,available,
+  doubleHeader:true,sessionFiles:true,available,canBackup,limitation,
   backup:(pad,progress)=>session(pad).backup(pad,progress),
   write:(pad,colors,progress,type,event)=>session(pad).write(pad,colors,progress,type,event),
   listen(id,fn){const link=links.get(id);if(link)link.listen=fn},
@@ -135,7 +142,22 @@ document.addEventListener('DOMContentLoaded',()=>{
     el.replaceChildren(a)
   }
   const notice=document.getElementById('beta')
+  const {available,canBackup}=Platform.reader
+  const {userAgentData,userAgent}=navigator
+  const desktopChrome=!(userAgentData?.mobile||/Android|Mobile|iPhone|iPad/.test(userAgent))&&
+    (userAgentData?.brands?.length?userAgentData.brands.some(b=>b.brand==='Google Chrome'):
+      /\bChrome\//.test(userAgent)&&!/(?:Edg|OPR|Electron)\//.test(userAgent))
+  if(!canBackup||!desktopChrome){
+    document.getElementById('browserTitle').textContent=canBackup?'Desktop Chrome recommended':'Use Chrome on a computer'
+    document.getElementById('browserMessage').textContent=!window.isSecureContext?
+      'Bluetooth requires HTTPS. You can still try the demo here.':
+      !available?'This browser can’t connect to a controller. You can still try the demo.':
+      !canBackup?'You can read colors here, but this browser can’t save the backup needed to write changes.':
+      'If you have trouble connecting or saving a backup, open this page in Google Chrome on a computer.'
+    document.getElementById('browserWarning').hidden=false
+    notice.setAttribute('aria-describedby','browserWarning betaInfo betaRisk')
+  }
   notice.addEventListener('cancel',event=>event.preventDefault())
-  notice.addEventListener('close',()=>document.querySelector('[data-action="connectL"]')?.focus({preventScroll:true}))
+  notice.addEventListener('close',()=>document.querySelector(available?'[data-action="connectL"]':'#demo')?.focus({preventScroll:true}))
   notice.showModal()
 })

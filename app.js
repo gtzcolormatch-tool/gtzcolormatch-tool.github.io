@@ -40,6 +40,8 @@ const simulated=new Platform.DemoHost()
 let physical=true,folders=null,changingFolders=false,readOnly=false
 let lastJoy='L',demo=!liveHost,models={},side='L',tab='color',compare=false,filter='Saved',search='',writeLock=false,noticeTimer
 const webLive=()=>!!webReader&&!demo
+const connectUnavailable=()=>webLive()&&!webReader.available
+const backupUnavailable=()=>webLive()&&!webReader.canBackup
 // Simple and Pro are views of the same draft. Keep the wire format (4 or 9)
 // separate from the six visible rows, including while viewing a saved original.
 const isPro=m=>m.side==='P'
@@ -198,10 +200,10 @@ function controllerPanel(m){
   const scanning=m.busy==='Scanning', busy=!!m.busy || changingFolders
   const link=scanning?btn('abort'+s,'Cancel','','',false,'Cancel '+label.toLowerCase()+' scan'):
     live?btn('disconnect'+s,'Disconnect','','',busy,'Disconnect '+label.toLowerCase()):
-      btn('connect'+s,demo?'Simulate':'Connect',demo?'':'bluetooth','primary',busy||anyScanning(),(demo?'Simulate ':'Connect ')+label.toLowerCase())
+      btn('connect'+s,demo?'Simulate':'Connect',demo?'':'bluetooth','primary',busy||anyScanning()||connectUnavailable(),(demo?'Simulate ':'Connect ')+label.toLowerCase())
   const saved=live&&p.base&&!p.block
   const caption=saved?'8 KiB verified':m.busy==='Backing up'?'Backing up…':'Quick backup · 8 KiB'
-  const quick=btn('quick'+s,caption,saved?'check':'backup',saved?'verified':'',busy||!live||!!p.block||!!saved,
+  const quick=btn('quick'+s,caption,saved?'check':'backup',saved?'verified':'',busy||!live||!!p.block||!!saved||backupUnavailable(),
     saved?label+' backup verified · '+fmt(p.base.saved):'Quick backup · '+label.toLowerCase()+' · 8 KiB')
   const state=scanning?(m.scanState||'Scanning…'):live?(demo?'Demo':'Connected'):'Disconnected'
   return '<section class="deviceColumn '+(side===s?'selected':'')+'" aria-label="'+label+' Joy-Con 2">'+
@@ -259,9 +261,10 @@ function foot(){
     note=m.busy==='Scanning'?(m.scanNote||'Hold SYNC on the '+deviceName(side)+' until the lights cycle, then release.'):m.busy
     if(m.busy==='Archiving')buttons=btn('pause','Pause','pause','wide')
     if(m.progress)note=m.progress
+  }else if(backupUnavailable()){
+    note=m.problem||p.block||webReader.limitation
   }else if(webLive()&&!live){
-    note=note||(webReader.available?'Choose Connect, hold SYNC and select your controller in the browser.':
-        'Bluetooth needs desktop Chrome or Edge on HTTPS or localhost. You can still preview colors.')
+    note=note||'Choose Connect, hold SYNC and select your controller in the browser.'
   }else if(!liveHost&&!live){
     note=note||'This file only simulates controllers. Open the web tool in desktop Chrome or Edge to use Bluetooth.'
   }else if(!live){
@@ -289,9 +292,9 @@ function proPanel(){
   const state=scan?m.scanState||'Scanning…':id?(demo?'Demo':m.busy||'Connected'):'Disconnected'
   const busy=!!m.busy||changingFolders
   const button=scan?btn('abortP','Cancel scan'):id?btn('disconnectP','Disconnect','','',busy):
-    btn('connectP',demo?'Simulate':'Connect',demo?'':'bluetooth','primary',busy||anyScanning()||writeLock)
+    btn('connectP',demo?'Simulate':'Connect',demo?'':'bluetooth','primary',busy||anyScanning()||writeLock||connectUnavailable())
   const verified=id&&p.base&&!p.block
-  const quick=btn('quickP',verified?'8 KiB verified':m.busy==='Backing up'?'Backing up…':'Quick backup · 8 KiB',verified?'check':'backup',verified?'verified':'',busy||!id||!!p.block||!!verified)
+  const quick=btn('quickP',verified?'8 KiB verified':m.busy==='Backing up'?'Backing up…':'Quick backup · 8 KiB',verified?'check':'backup',verified?'verified':'',busy||!id||!!p.block||!!verified||backupUnavailable())
   const layout=id?'On device · '+(id.colors.length?id.colors.length+' colors':'Unknown layout'):''
   return '<section class="proDevice"><div class="line"><h1>Switch 2 Pro Controller</h1><span class="proState"><i class="dot '+(id?'on':'')+'"></i>'+esc(state)+'</span></div>'+
     '<div class="line proIdentity"><div class="serial"><span>Serial</span><code>'+(id?esc(id.serial):'—')+'</code></div>'+button+'</div>'+
@@ -411,6 +414,7 @@ async function location(op,kind){
 }
 function backups(m){
   const p=m.pad,b=p.base,live=p.connected&&p.id,busy=!!m.busy||changingFolders
+  if(backupUnavailable())return '<h2>Quick backup · '+name(side)+'</h2><p>'+esc(webReader.limitation)+'</p>'
   if(webLive())return '<h2>Quick backup · '+name(side)+'</h2>'+
     (live&&b&&!p.block?'<p>Verified 8 KiB · '+fmt(b.saved)+'</p><div class="line">'+chips(b.colors)+btn('restore','Load original','reset','',busy||!b.colors.length)+'</div>'+
       '<p>Keep the two backup files together. Original previews the first colors saved in this folder. Restoring them requires a separate write.</p><details><summary>SHA-256</summary><code>'+esc(b.sha256)+'</code></details>':
@@ -430,6 +434,7 @@ function backups(m){
 }
 function details(m){
   const p=m.pad,live=p.connected&&p.id,i=p.info
+  if(connectUnavailable())return '<h2>'+name(side)+' · Device</h2><p>'+esc(webReader.limitation)+'</p>'
   if(webLive())return '<h2>'+name(side)+' · Device</h2><p>'+(live?'Serial '+esc(p.id.serial)+' · '+(p.id.colors.length?p.id.colors.length+' stored colors':'Unknown layout'):'Connect to read the controller serial and colors.')+'</p><p>The browser checks the model and compares two reads. Backups include the serial number and stay in your chosen folder.</p>'
   const fields=[
     ['Serial number',live?.serial],['Bluetooth address',live&&i.mac],['Firmware',live&&i.firmware],

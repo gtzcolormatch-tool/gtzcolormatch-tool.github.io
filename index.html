@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ColorMatch for Switch 2 by GameTraderZero</title>
   <link rel="stylesheet" href="font.css?v=ade148bbea3d00d8">
-  <link rel="stylesheet" href="style.css?v=0914efc3894db27a">
+  <link rel="stylesheet" href="style.css?v=165a1c46eb947af7">
   <link rel="icon" href="favicon.svg?v=e963f039f5cdc9ca">
   <link rel="manifest" href="app.webmanifest?v=c3d362a63f8640ed">
   <meta name="referrer" content="no-referrer">
@@ -193,12 +193,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <span class="betaFlag">Experimental beta</span>
     </div>
     <h2 id="betaTitle" tabindex="-1" autofocus>Before you connect</h2>
+    <div id="browserWarning" hidden>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16v.1"/>
+      </svg>
+      <div><strong id="browserTitle"></strong><span id="browserMessage"></span></div>
+    </div>
     <p id="betaInfo">Play around with colors as much as you want—nothing gets touched until you say so. When you’re ready to flash a controller, grab a verified 8 KiB backup first and tuck it somewhere safe, then double-check your changes before confirming. Leave this tab up and keep the controller close until verification finishes.</p>
     <p id="betaRisk">Quick heads-up: browser writes are still in beta, so if a write drops mid-way it can mess up controller data. That backup only covers colors and nearby settings, not everything—so <strong>proceed at your own risk.</strong></p>
     <form method="dialog"><button class="primary wide">I understand</button></form>
   </dialog>
   <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
-  <script src="controller.js?v=0cfbac450386e42a"></script><script src="demo.js?v=0057a5dcd752177f"></script><script src="session.js?v=6a918200de0cf30c"></script><script src="reader.js?v=45d85de0f0fc47b5"></script>
-  <script src="art.js?v=6711fd2d1c6fd95a"></script><script src="front.js?v=e58bf27371631fdd"></script><script src="app.js?v=d3eb41b51b3cf8c9"></script>
+  <script src="controller.js?v=0cfbac450386e42a"></script><script src="demo.js?v=0057a5dcd752177f"></script><script src="session.js?v=30f694bae26c00e0"></script><script src="reader.js?v=e09ddd2016f1f017"></script>
+  <script src="art.js?v=6711fd2d1c6fd95a"></script><script src="front.js?v=e58bf27371631fdd"></script><script src="app.js?v=c768c3972439cd8d"></script>
 </body>
 </html>

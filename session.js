@@ -37,6 +37,10 @@ async function create(dir,key,content){
   }catch(e){await stream.abort().catch(()=>{});throw e}
 }
 class BrowserSession {
+  static get supportsBackup(){
+    return typeof window.showDirectoryPicker==='function'&&typeof navigator.locks?.request==='function'&&
+      typeof window.crypto?.subtle?.digest==='function'
+  }
   constructor(id,side){
     this.id=id;this.side=side;this.memory=new Map()
     this.area=new Uint8Array(REGION)
@@ -56,7 +60,7 @@ class BrowserSession {
   async backup(pad,progress){
     this.check(pad)
     if(this.operation||this.base)fail('A backup is in progress or already verified.')
-    if(!window.showDirectoryPicker||!navigator.locks)fail('Saving backups requires desktop Chrome or Edge with folder access.')
+    if(!BrowserSession.supportsBackup)fail('Saving backups requires desktop Chrome or Edge with folder access.')
     this.serial=pad.id.serial
     this.operation='backup'
     try{
