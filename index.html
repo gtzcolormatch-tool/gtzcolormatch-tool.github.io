@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ColorMatch for Switch 2 by GameTraderZero</title>
   <link rel="stylesheet" href="font.css?v=ade148bbea3d00d8">
-  <link rel="stylesheet" href="style.css?v=165a1c46eb947af7">
+  <link rel="stylesheet" href="style.css?v=11b19be51002c323">
   <link rel="icon" href="favicon.svg?v=e963f039f5cdc9ca">
   <link rel="manifest" href="app.webmanifest?v=c3d362a63f8640ed">
   <meta name="referrer" content="no-referrer">
@@ -26,6 +26,7 @@
       <div id="preview"></div>
       <div class="stagefoot">
         <span id="hint">Select a part to edit its color</span>
+        <button id="nfcScan" hidden>Scan amiibo</button>
         <div class="compare"><button id="originalView" aria-pressed="false">On device</button><button id="draftView" aria-pressed="true">Preview</button></div>
       </div>
     </section>
@@ -39,7 +40,7 @@
     <div id="aboutArt" aria-hidden="true"></div>
     <article class="aboutCopy">
       <div class="aboutInner">
-        <div class="aboutEyebrow"><span>About</span><span>Web beta 0.1.14</span></div>
+        <div class="aboutEyebrow"><span>About</span><span>Web beta 0.1.15</span></div>
         <div class="aboutBrand">
           <img src="favicon.svg?v=e963f039f5cdc9ca" alt="" width="56" height="56">
           <div>
@@ -203,8 +204,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <p id="betaRisk">Quick heads-up: browser writes are still in beta, so if a write drops mid-way it can mess up controller data. That backup only covers colors and nearby settings, not everything—so <strong>proceed at your own risk.</strong></p>
     <form method="dialog"><button class="primary wide">I understand</button></form>
   </dialog>
+  <dialog id="nfcDialog" aria-labelledby="readerTitle" aria-describedby="readerHint"></dialog>
   <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
-  <script src="controller.js?v=0cfbac450386e42a"></script><script src="demo.js?v=0057a5dcd752177f"></script><script src="session.js?v=30f694bae26c00e0"></script><script src="reader.js?v=e09ddd2016f1f017"></script>
-  <script src="art.js?v=6711fd2d1c6fd95a"></script><script src="front.js?v=e58bf27371631fdd"></script><script src="app.js?v=c768c3972439cd8d"></script>
+  <script src="controller.js?v=78b878f755734028"></script><script src="demo.js?v=0057a5dcd752177f"></script><script src="session.js?v=240c2fd8d3ed26c6"></script><script src="reader.js?v=44569e16738e3612"></script>
+  <script src="usb.js?v=2f6855a18dbdfe5e"></script><script src="art.js?v=5a3ee96fa77239d6"></script><script src="front.js?v=f340f1ac5cba49a4"></script><script src="sticks.js?v=4abda728dc337933"></script><script src="nfc.js?v=eee4f3f8c36a4cf7"></script><script src="diagnostics.js?v=b1ad8c0dbc1d8d23"></script><script src="hardware.js?v=1351fa27d11451f7"></script><script src="app.js?v=3f86e5c5a967ba8b"></script>
 </body>
 </html>

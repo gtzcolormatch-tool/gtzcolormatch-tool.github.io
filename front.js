@@ -57,6 +57,13 @@ window.switch2Front=(source,physical,selection)=>{
   // controls out of the line layer avoids reusing the old grip seam or shell.
   const lineLayer=`<defs><image id="${id}lines" width="512" height="315" href="toolkit-lines.png"/>
     <clipPath id="${id}stickCrop"><circle r="36.1"/></clipPath>
+    <linearGradient id="${id}rubber" x1=".26" y1="0" x2=".68" y2="1">
+      <stop stop-color="#fff" stop-opacity=".16"/><stop offset=".34" stop-color="#fff" stop-opacity=".025"/>
+      <stop offset=".76" stop-opacity=".07"/><stop offset="1" stop-opacity=".32"/>
+    </linearGradient>
+    <radialGradient id="${id}pad" cx=".58" cy=".68" r=".69">
+      <stop stop-color="#fff" stop-opacity=".07"/><stop offset=".52" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-opacity=".25"/>
+    </radialGradient>
     <clipPath id="${id}crossCrop"><rect x="-13" y="-35" width="26" height="70"/><rect x="-35" y="-13" width="70" height="26"/></clipPath>
     <clipPath id="${id}legendCrop"><circle r="11.5"/></clipPath>
     <filter id="${id}legend" color-interpolation-filters="sRGB">
@@ -64,7 +71,17 @@ window.switch2Front=(source,physical,selection)=>{
     </filter></defs>`
   const stamp=(x,y,u,v,size)=>`<svg x="${x-size/2}" y="${y-size/2}" width="${size}" height="${size}" viewBox="${u-size/2} ${v-size/2} ${size} ${size}" overflow="hidden" pointer-events="none"><use href="#${id}lines"/></svg>`
   const capAt=(x,y,n,color,u,v)=>
-    centered(x,y,2.02,`<circle ${part(n)} r="35" fill="${color}"/><circle ${part(6)} r="25" fill="${cap}"/><g clip-path="${paint('stickCrop')}">${stamp(0,0,u,v,73)}</g>`)
+    centered(x,y,2.02,`<circle ${part(n)} r="35" fill="${color}"/><g clip-path="${paint('stickCrop')}">${stamp(0,0,u,v,73)}</g><circle r="25.5" fill="#101115"/>
+      <g data-axis="${n===7?'L':'R'}">
+        <circle ${part(6)} r="25" fill="${cap}" stroke="#0b0c0e" stroke-width="1.25"/>
+        <g pointer-events="none">
+          <circle r="24.3" fill="${paint('rubber')}"/>
+          <circle r="23.2" fill="none" stroke="${paint('lip')}" stroke-width=".8"/>
+          <circle r="16.6" fill="none" stroke="black" stroke-opacity=".5" stroke-width="1.05"/>
+          <circle r="15.2" fill="${cap}" stroke="${paint('lip')}" stroke-width=".85"/>
+          <circle r="15" fill="${paint('pad')}"/>
+        </g>
+      </g>`)
   const sticks=capAt(256,250,7,lr,135,98)+capAt(616,380,8,rr,315,158)
   const faceColor=physical&&source[1]==='#A0A0A0'?'#54545A':keys
   const [r,g,b]=[1,3,5].map(i=>parseInt(faceColor.slice(i,i+2),16))

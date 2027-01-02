@@ -19,6 +19,7 @@ const limitation=!window.isSecureContext?'Open the HTTPS site in desktop Chrome 
 function disconnect(link,lost=false){
   if(!link||link.closed)return
   link.closed=true
+  window.ControllerTests?.release?.(link)
   link.guard.close()
   links.delete(link.id)
   link.device?.removeEventListener('gattserverdisconnected',link.onLost)
@@ -58,6 +59,7 @@ async function connect(side){
     const server=await device.gatt.connect()
     check()
     const channel=await server.getPrimaryService(service)
+    link.channel=channel
     check()
     link.output=await channel.getCharacteristic(command)
     check()
@@ -101,12 +103,17 @@ Platform.reader={
     if(op==='read')return link?link.guard.read(args.key):null
     if(op==='busy'&&!args.value&&!link)return
     if(!link||link.closed)throw new Error('Reconnect to the controller.')
+    if(op==='test')return ControllerTests.ble(link,args)
+    const reader=op==='send'&&link.hardware?.ready&&Array.isArray(args.data)&&ReaderTest.allows(link.side,args.data)
+    if(link.hardware&&(op==='busy'&&args.value||op==='send'&&args.data?.[0]!==9&&!reader))throw Error('End hardware tests first.')
     if(op==='save')return link.guard.save(args.key,args.value)
     if(op==='busy')return link.guard.setBusy(args.value)
     if(op!=='send'||!Array.isArray(args.data))throw new Error('Unsupported browser command.')
     const packet=args.data.slice()
     const pending=link.sent.then(async()=>{
-      await link.guard.authorize(packet)
+      if(reader){
+        if(!link.hardware?.ready||link.guard.busy||link.guard.operation)throw Error('Reader unavailable. Reopen Tests.')
+      }else await link.guard.authorize(packet)
       if(link.closed)throw new Error('Disconnected.')
       return link.output.writeValueWithoutResponse(Uint8Array.from(packet))
     })
@@ -151,6 +158,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     document.getElementById('browserTitle').textContent=canBackup?'Desktop Chrome recommended':'Use Chrome on a computer'
     document.getElementById('browserMessage').textContent=!window.isSecureContext?
       'Bluetooth requires HTTPS. You can still try the demo here.':
+      !available&&Platform.usb?'Bluetooth is unavailable. You can still back up a Pro Controller over USB-C or try the demo.':
       !available?'This browser can’t connect to a controller. You can still try the demo.':
       !canBackup?'You can read colors here, but this browser can’t save the backup needed to write changes.':
       'If you have trouble connecting or saving a backup, open this page in Google Chrome on a computer.'
