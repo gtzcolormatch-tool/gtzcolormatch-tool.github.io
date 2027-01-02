@@ -1,4 +1,4 @@
-// One instance per GATT connection. No handles, controller data or permissions
+// One instance per Bluetooth or USB connection. No handles, controller data or permissions
 // are kept by this app after disconnect. Only the two quick-backup files persist.
 (() => {
 'use strict'
@@ -41,7 +41,8 @@ class BrowserSession {
     return typeof window.showDirectoryPicker==='function'&&typeof navigator.locks?.request==='function'&&
       typeof window.crypto?.subtle?.digest==='function'
   }
-  constructor(id,side){
+  constructor(id,side,usb=false){
+    this.usb=usb
     this.id=id;this.side=side;this.memory=new Map()
     this.area=new Uint8Array(REGION)
     this.reset()
@@ -59,16 +60,17 @@ class BrowserSession {
   }
   async backup(pad,progress){
     this.check(pad)
-    if(this.operation||this.base)fail('A backup is in progress or already verified.')
+    const checking=!!this.base&&pad.host.usb
+    if(this.operation||(this.base&&!checking))fail('A backup is in progress or already verified.')
     if(!BrowserSession.supportsBackup)fail('Saving backups requires desktop Chrome or Edge with folder access.')
     this.serial=pad.id.serial
     this.operation='backup'
     try{
-      const root=await window.showDirectoryPicker({id:'truecolor-backup',mode:'readwrite'})
+      const root=checking?null:await window.showDirectoryPicker({id:'truecolor-backup',mode:'readwrite'})
       this.check(pad)
       await navigator.locks.request('truecolor-backup-'+this.serial,{ifAvailable:true},async lock=>{
         if(!lock)fail('This controller is being backed up in another tab.')
-        this.dir=await backupDirectory(root,this.serial)
+        if(!checking)this.dir=await backupDirectory(root,this.serial)
         this.check(pad)
         await pad.backup(progress,true)
         this.check(pad)
@@ -129,7 +131,7 @@ class BrowserSession {
     const id=pad.id
     this.operation='write'
     this.intent={type,colors:colors.slice(),before:id.colors.slice(),from:id.type,
-      probe:this.memory.get(this.serial+'.probe')!==this.base.sha256,used:false}
+      probe:!this.usb&&this.memory.get(this.serial+'.probe')!==this.base.sha256,used:false}
     try{return await pad.write(colors.slice(),progress,type)}
     catch(error){
       if(!this.closed&&pad.connected&&!pad.block)await pad.refreshBackup()
@@ -142,6 +144,14 @@ class BrowserSession {
     this.busy=!!value
   }
   // Only a complete, ordered sequence of requested replies can arm a write.
+  expectRead(address){
+    if(this.closed||!Number.isInteger(address)||address<FACTORY||address>=FACTORY+REGION||address%STEP)
+      fail('Invalid backup address.')
+    if(address===FACTORY)this.offset=0
+    if((!this.operation&&address!==FACTORY)||address!==FACTORY+this.offset)
+      fail('Blocked a read outside the active backup or verification.')
+    this.waiting=address
+  }
   receive(d){
     if(this.waiting===null||d.length<80||d[0]!==2||d[1]!==1||d[3]!==4||
        d[8]!==STEP||u32(d,12)!==this.waiting)return
@@ -151,22 +161,25 @@ class BrowserSession {
   }
   async authorize(d){
     if(this.closed||!Array.isArray(d)||d.length>44||
-       !Array.from(d).every(x=>Number.isInteger(x)&&x>=0&&x<=255))fail('Invalid Bluetooth packet.')
-    if(same(light,d))return
+       !Array.from(d).every(x=>Number.isInteger(x)&&x>=0&&x<=255))fail('Invalid controller packet.')
+    if(!this.usb&&same(light,d))return
     const address=u32(d,12)
-    if(d.length===16&&same(d.slice(0,12),[2,145,1,4,0,8,0,0,64,126,0,0])&&
+    if(!this.usb&&d.length===16&&same(d.slice(0,12),[2,145,1,4,0,8,0,0,64,126,0,0])&&
        address>=FACTORY&&address<FACTORY+REGION&&address%STEP===0){
-      if(address===FACTORY)this.offset=0
-      if((!this.operation&&address!==FACTORY)||address!==FACTORY+this.offset)
-        fail('Blocked a read outside the active backup or verification.')
-      this.waiting=address
+      // Standalone Joy-Con stick range read after identification. Keep it
+      // outside the sequential backup and preflight accounting.
+      if((this.side==='L'||this.side==='R')&&address===FACTORY+0x80&&!this.busy&&
+         !this.operation&&!this.intent&&this.waiting===null&&this.offset===STEP)return
+      this.expectRead(address)
       return
     }
     const plan=this.intent
     if(!this.busy||!plan||plan.used||this.offset!==REGION||this.waiting!==null||document.hidden||
-       !same(d.slice(0,16),[2,145,1,253,0,d.length-8,0,0,d.length-16,126,0,0,24,48,1,0]))
+       !same(d.slice(0,16),[2,145,this.usb?0:1,253,0,d.length-8,0,0,d.length-16,126,0,0,24,48,1,0]))
       fail('Blocked an unconfirmed controller command.')
     const id=identify(this.area,this.side),record=d.slice(16)
+    if(this.usb&&(this.side!=='P'||id.type!==plan.type||plan.probe||same(id.colors,plan.colors)))
+      fail('USB-C requires changed colors in the current Pro Controller format.')
     if(id.serial!==this.serial||id.type!==plan.from||!same(id.colors,plan.before)||
        !Joy.matchesBackup(this.area,id,this.base)||!Joy.validRecord(id,record))
       fail('Controller or backup changed. Reconnect and review the colors.')
