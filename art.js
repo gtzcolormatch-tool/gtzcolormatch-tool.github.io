@@ -74,9 +74,12 @@
       [0,.17],[.21,.07],[.60,.0],[.9,-.11],[.99,-.30]
     ]), 'radialGradient');
     gradient('ring', diag, shades(ring, [[0,.24],[.22,.06],[.52,0],[.9,-.06],[1,-.24]]));
-    gradient('rubber', diag, shades(cap, [[0,.30],[.15,.1],[.38,.025],[.81,-.3],[1,-.6]]));
-    gradient('pad', 'cx=".56" cy=".7" r=".72"', shades(cap, [
-      [0,.11],[.45,.065],[.76,.02],[.94,-.16],[1,-.27]
+    gradient('rubber', diag, shades(cap, [[0,.24],[.15,.085],[.45,-.03],[.83,-.26],[1,-.56]]));
+    gradient('grip', 'cx=".5" cy=".5" r=".5"', [
+      [0,black,0],[.61,black,.22],[.69,black,.06],[.8,white,.04],[.92,white,0],[1,black,.28]
+    ], 'radialGradient');
+    gradient('pad', 'cx=".59" cy=".73" r=".76"', shades(cap, [
+      [0,.09],[.46,.028],[.83,-.09],[1,-.30]
     ]), 'radialGradient');
     gradient('shadow', 'r=".5"', [[0,black,.72],[.57,black,.58],[.76,black,.3],[.9,black,.07],[1,black,0]], 'radialGradient');
     gradient('metal', 'x2=".72" y2=".86"', [
@@ -128,13 +131,14 @@
           <circle r="49" fill="#131416" stroke="${paint('seam')}" stroke-width="1.8"/>
           <circle cx="2" cy="5" r="51" fill="${paint('shadow')}" opacity=".78" pointer-events="none"/>
         </g>
-        <g data-part="3" transform="translate(0 -2.8)">
+        <g data-part="3" data-axis="${left?"L":"R"}" transform="translate(0 -2.8)">
           <circle r="46.6" cy="2.8" fill="#090a0b"/>
           <circle r="46" fill="${paint('rubber')}" stroke="${paint('rim')}" stroke-width="1.4"/>
-          <circle r="39" fill="none" stroke="${paint('seam')}" stroke-width="1.7"/>
-          <circle r="35" fill="${paint('pad')}" stroke="${paint('rim')}" stroke-width="1.5"/>
-          <path d="M0-45V-34 M45 0H34 M0 45V34 M-45 0H-34" stroke="#08090d" stroke-width="2.3" opacity=".72"/>
-          <circle r="43" fill="${paint('grain')}" opacity=".22"/>
+          <circle r="45.6" fill="${paint('grip')}"/>
+          <circle r="43.3" fill="none" stroke="${paint('rim')}" stroke-opacity=".45" stroke-width="1.2"/>
+          <circle r="30.1" fill="none" stroke="${paint('seam')}" stroke-width="1.9"/>
+          <circle r="27.5" fill="${paint('pad')}" stroke="${paint('rim')}" stroke-width="1.6"/>
+          <circle r="44" fill="${paint('grain')}" opacity=".17"/>
         </g>
       </g>`;
 
