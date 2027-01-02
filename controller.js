@@ -78,12 +78,21 @@ const flash = (op,addr,bytes=[]) => build(2,op,[bytes.length||STEP,126,0,0,addr&
 const light = build(9,7,[1,0,0,0,0,0,0,0])
 
 class Pad {
+  // The connection palette survives writes but never follows a controller
+  // across a disconnect. The live record and the first backup have other jobs.
+  #joyStart=null
   constructor(side,host,lost=()=>{}) {
     this.side=side; this.host=host; this.onLost=lost
     this.session=null; this.pending=null; this.lastLED=0; this.task=null
     this.info={}; this.id=null; this.base=null; this.block=''; this.pause=false
   }
   get connected(){return !!this.session}
+  get joyStock(){
+    const start=this.#joyStart
+    if(!this.connected||!start||start.session!==this.session||start.side!==this.side||
+       this.id?.side!==this.side||start.serial!==this.id.serial)return null
+    return start.colors.slice()
+  }
   async doTask(name,fn) {
     if(this.task) fail('Wait for this controller to finish.')
     this.task=name
@@ -105,8 +114,10 @@ class Pad {
   }
   closed(message){
     const session=this.session
+    this.#joyStart=null
     if(!session) return
     clearInterval(this.timer); this.host.listen(session,null)
+    this.usbProof=null
     this.session=null; this.pending?.reject(new Error(message||'Disconnected.'))
     if(message) this.onLost(message)
   }
@@ -117,6 +128,7 @@ class Pad {
   }
   async connect(){
     return this.doTask('Connecting',async()=>{
+      if(this.host.usb&&this.side!=='P')fail('USB-C requires a Switch 2 Pro Controller.')
       if(this.connected) fail('This controller is already connected.')
       this.id=null; this.base=null; this.info={}; this.block=''; this.lastLED=0
       try {
@@ -131,9 +143,14 @@ class Pad {
         }
         await this.refreshBackup()
         if(!this.connected) fail('The connection closed during setup.')
-        this.timer=setInterval(()=>{
+        if(this.side!=='P'&&this.id.colors.length){
+          this.#joyStart={session:this.session,side:this.side,serial:this.id.serial,colors:this.id.colors.slice()}
+        }
+        if(!this.host.usb)this.timer=setInterval(()=>{
           if(!this.task && this.connected) this.heartbeat=this.doTask('Keepalive',()=>this.keepAlive()).catch(async e=>{
-            this.onLost(e.message); await this.disconnect()
+            const closing=this.disconnect()
+            this.onLost(e.message)
+            await closing
           })
         },950)
         return this.id
@@ -158,6 +175,7 @@ class Pad {
   }
   // One in-flight request per side. Register first so a very fast reply is not lost.
   exchange(packet,accept,limit=1600){
+    if(this.host.usb)fail('USB-C accepts backup reads only.')
     if(packet[0]===2 && packet[3]===253){
       if(this.task!=='Writing' || !this.base || this.block || !validRecord(this.id,packet.slice(16)) ||
          !same(packet,flash(253,FACTORY+24,packet.slice(16))))
@@ -183,8 +201,22 @@ class Pad {
     await this.exchange(light,p=>p[0]===9 && p[3]===7,1500)
     this.lastLED=Date.now()
   }
+  // One read before input monitoring starts. Never mark it as a backup.
+  async joyStickCalibration(){
+    if(!['L','R'].includes(this.side)||!this.connected||!this.id||this.host.usb||this.host.demo)return null
+    const session=this.session
+    if(this.task==='Keepalive')await this.heartbeat
+    if(this.session!==session)return null
+    return this.doTask('Reading stick range',async()=>{
+      const address=FACTORY+0x80
+      const r=await this.exchange(flash(4,address),p=>p.length>=80&&p[0]===2&&p[1]===1&&p[3]===4&&
+        p[8]===STEP&&u32(p,12)===address,1200)
+      return r&&this.session===session?r.slice(16+0x28,16+0x31):null
+    })
+  }
   async blockAt(address){
     if(address<0 || address>=SIZE || address%STEP) fail('Invalid flash address.')
+    if(this.host.usb)return this.host.readBlock(this.session,address)
     await this.keepAlive()
     for(let i=0;i<4;i++){
       const r=await this.exchange(flash(4,address),p=>p.length>=80 && p[0]===2 && p[1]===1 &&
@@ -240,13 +272,17 @@ class Pad {
     return {...meta,bytes,type:id.type,colors:id.colors}
   }
   async refreshBackup(){
+    this.usbProof=null
     this.base=null
     try{this.base=await this.baseline()}catch(e){this.block=e.message}
   }
   async backup(progress,reuse=false){
     return this.doTask('Quick backup',async()=>{
+      this.usbProof=null
       if(!this.connected || !this.id || this.block)fail(this.block||'Connect a controller first.')
       const previous=await this.baseline()
+      if(this.host.usb&&this.base&&previous?.sha256!==this.base.sha256)
+        fail('Original backup missing or changed. Check the folder and reconnect.')
       if(previous&&!reuse) fail('The original backup is already saved.')
       const first=await this.area((n,total)=>progress?.('Reading',n,total))
       const second=await this.area((n,total)=>progress?.('Checking',n,total))
@@ -257,6 +293,7 @@ class Pad {
         if(!verified||verified.sha256!==previous.sha256||!matchesBackup(first,this.id,verified))
           fail('The saved backup does not match this controller. Writing is locked.')
         this.base=verified
+        if(this.host.usb)this.usbProof={session:this.session,sha256:verified.sha256}
         return
       }
       const meta={serial:this.prefix,side:this.side,saved:now(),bytes:REGION,sha256:await hash(first)}
@@ -265,6 +302,7 @@ class Pad {
       const verified=await this.baseline()
       if(!verified || !same(verified.bytes,first))fail('Unable to verify the saved backup.')
       this.base=verified
+      if(this.host.usb)this.usbProof={session:this.session,sha256:verified.sha256}
     })
   }
   async history(){
@@ -275,6 +313,10 @@ class Pad {
     return entries
   }
   async write(colors,progress,confirmedType=this.id?.type){
+    const wired=this.host.usb
+    if(wired&&(!this.host.canWrite||this.side!=='P'||this.usbProof?.session!==this.session||
+        this.usbProof?.sha256!==this.base?.sha256||this.id?.type!==confirmedType))
+      fail('USB-C requires a verified backup on this connection and the current color format.')
     return this.doTask('Writing',async()=>{
       if(!this.session || !this.base || this.block)fail(this.block||'Create a verified quick backup first.')
       const target=targetType(this.id,this.base,colors?.length)
@@ -301,17 +343,20 @@ class Pad {
       }
       draft.forEach((c,i)=>desired.set(c.slice(1).match(/../g).map(h=>parseInt(h,16)),25+i*3))
       const history=await this.history()
-      const tested=await this.read(this.prefix+'.probe')
+      const tested=wired?base.sha256:await this.read(this.prefix+'.probe')
       let attempted=false
       const commit=async(expected,label,end)=>{
-        await this.keepAlive(true)
+        if(!wired)await this.keepAlive(true)
         progress?.(label,0,REGION)
         attempted=true
-        const ack=await this.exchange(flash(253,FACTORY+24,Array.from(expected.slice(24,end))),
-          p=>p.length>=4 && p[0]===2 && p[3]===253,5000)
+        const acknowledged=wired?await this.host.writeColors(session,{
+          serial:this.prefix,sha256:base.sha256,before:Array.from(current.slice(24,from)),
+          rgb:Array.from(expected.slice(25,end))
+        }):(await this.exchange(flash(253,FACTORY+24,Array.from(expected.slice(24,end))),
+          p=>p.length>=4 && p[0]===2 && p[3]===253,5000))?.[1]===1
         const actual=await this.area((n,t)=>progress?.(label,n,t),expected[24])
         if(!same(actual,expected))fail(same(actual,current)?'The controller refused the change.':'Unexpected readback. Keep the original backup and stop writing.')
-        if(ack?.[1]!==1)fail('Write was not acknowledged. Reconnect to inspect the colors.')
+        if(!acknowledged)fail('Write was not acknowledged. Reconnect to inspect the colors.')
         attempted=false
       }
       const session=this.session
@@ -355,6 +400,7 @@ class Pad {
     return true
   }
   async archive(progress=()=>{}){
+    if(this.host.usb)fail('USB-C only supports the 8 KiB backup.')
     return this.doTask('Full archive',async()=>{
       if(!this.id || !this.session)fail('Connect the controller first.')
       this.pause=false
